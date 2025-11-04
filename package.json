@@ -1,21 +1,43 @@
 {
-  "name": "jira-mcp-server",
+  "name": "@suffle/jira-mcp-server",
   "version": "1.0.0",
-  "description": "MCP server for Jira ticket prompt enrichment",
+  "description": "MCP server for Jira ticket prompt enrichment with ADF to Markdown conversion",
   "type": "module",
   "main": "dist/index.js",
+  "bin": {
+    "jira-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "prompts"
+  ],
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "start": "node dist/index.js"
+    "test": "vitest",
+    "test:coverage": "vitest --coverage",
+    "prepublishOnly": "pnpm build && pnpm test"
   },
   "keywords": [
     "mcp",
     "jira",
-    "prompt"
+    "prompt",
+    "atlassian",
+    "adf",
+    "markdown"
   ],
-  "author": "",
+  "author": "suffle",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/suffle/jira-mcp-server.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^0.5.0",
     "extended-markdown-adf-parser": "^2.3.2",
@@ -23,6 +45,8 @@
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
-    "typescript": "^5.3.3"
+    "@vitest/coverage-v8": "^2.1.9",
+    "typescript": "^5.3.3",
+    "vitest": "^2.1.9"
   }
 }

@@ -1,77 +1,110 @@
-# Jira MCP Server
+# @suffle/jira-mcp-server
 
-An MCP (Model Context Protocol) server that fetches Jira ticket information and returns enriched prompts with powerful templating.
-
-📚 **[Quick Start Guide](./QUICKSTART.md)** | 📖 **[Template Syntax](./TEMPLATE_SYNTAX.md)**
+MCP (Model Context Protocol) server for enriching prompts with Jira ticket data. Converts Atlassian Document Format (ADF) to Markdown and provides a powerful templating system.
 
 ## Features
 
 - 🎫 Fetch comprehensive Jira ticket data via REST API
-- 📝 Powerful templating engine with conditionals and loops
-- 🔧 Configurable via command-line arguments (supports variable expansion)
-- 🎨 Custom prompt templates with fallback support
-- 💪 TypeScript implementation with type safety
-- 🔄 Access to all ticket fields: labels, components, versions, dates, etc.
-
-## Prerequisites
-
-- Node.js 18+
-- pnpm package manager
-- Jira API credentials (username and API key)
+- 📝 Convert ADF (Atlassian Document Format) rich text to Markdown
+- 🎨 Powerful templating with conditionals and loops
+- 🔧 Easy configuration via environment variables
+- 📦 Use as npm package with `npx`
+- 💪 TypeScript with full type safety
 
 ## Installation
 
-1. Clone this repository
-2. Install dependencies:
+### As a global package
+
 ```bash
-pnpm install
+npm install -g @suffle/jira-mcp-server
+# or
+pnpm add -g @suffle/jira-mcp-server
 ```
 
-3. Build the project:
+### With npx (no installation)
+
 ```bash
-pnpm build
+npx @suffle/jira-mcp-server
 ```
 
-### Getting Jira API Credentials
+## Quick Start
+
+### 1. Get Jira API Credentials
 
 1. Go to https://id.atlassian.com/manage-profile/security/api-tokens
 2. Click "Create API token"
-3. Copy the token for use with `--api-key`
-4. Your email address is your username for `--username`
+3. Save your API key
 
-## Usage
+### 2. Configure Environment Variables
 
-### Command-Line Arguments
-
-The server accepts the following arguments:
-
-**Required:**
-- `--base-url` - Jira base URL (e.g., https://your-domain.atlassian.net)
-- `--username` - Jira username/email
-- `--api-key` - Jira API key
-
-**Optional:**
-- `--prompt-path` - Path to custom base prompt file (defaults to built-in prompt)
-
-### Example
+Set these environment variables:
 
 ```bash
-node dist/index.js \
-  --base-url https://your-domain.atlassian.net \
-  --username your-email@example.com \
-  --api-key your-api-key-here \
-  --prompt-path /path/to/custom-prompt.txt
+export JIRA_BASE_URL="https://your-domain.atlassian.net"
+export JIRA_USERNAME="your-email@example.com"
+export JIRA_API_KEY="your-api-key-here"
 ```
 
-## Custom Prompts
+Optional:
+```bash
+export JIRA_PROMPT_PATH="/path/to/custom-template.txt"
+```
 
-You can customize the base prompt by:
+### 3. Configure MCP Client
 
-1. Creating your own prompt template file
-2. Using `--prompt-path` argument to point to your file
-3. Use the powerful templating syntax with conditionals and loops
+#### For Claude Desktop
 
-📖 **See [TEMPLATE_SYNTAX.md](./TEMPLATE_SYNTAX.md) for complete documentation**
+Edit your MCP configuration file:
+
+**macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
+**Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "jira": {
+      "command": "npx",
+      "args": ["@suffle/jira-mcp-server"],
+      "env": {
+        "JIRA_BASE_URL": "https://your-domain.atlassian.net",
+        "JIRA_USERNAME": "your-email@example.com",
+        "JIRA_API_KEY": "your-api-key-here"
+      }
+    }
+  }
+}
+```
+
+#### For VS Code MCP
+
+Create `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "jira": {
+      "command": "npx",
+      "args": ["@suffle/jira-mcp-server"],
+      "env": {
+        "JIRA_BASE_URL": "https://your-domain.atlassian.net",
+        "JIRA_USERNAME": "your-email@example.com",
+        "JIRA_API_KEY": "your-api-key-here",
+        "JIRA_PROMPT_PATH": "${workspaceFolder}/prompts/my-template.txt"
+      }
+    }
+  }
+}
+```
+
+### 4. Use the Prompt
+
+In your MCP client (Claude Desktop, VS Code, etc.):
+
+```
+/jira_ticket PROJ-123
+```
+
+This fetches the ticket data and inserts an enriched prompt into your message input for review and editing before sending.## Template System
 
 ### Template Syntax
 
@@ -138,134 +171,141 @@ Labels:
 - `today` - Current date (formatted)
 - `now` - Current date and time (formatted)
 
-### Example Templates
+### Example Template
 
-The project includes several example templates in the `prompts/` directory:
+```markdown
+# {{ ticket.key }}: {{ ticket.summary }}
 
-- **`base-prompt.txt`** - Default template with all ticket information
-- **`detailed-ticket.txt`** - Markdown-formatted ticket overview
-- **`full-analysis.txt`** - Comprehensive analysis template with sections
+**Type:** {{ ticket.issueType }}
+**Status:** {{ ticket.status }}
+**Priority:** {{ ticket.priority }}
 
-**Creating a custom template:**
+## Description
+{{ ticket.description }}
 
-```
-# My Custom Ticket Analysis
-
-Ticket {{ ticket.key }}: {{ ticket.summary }}
-
-Current Status: {{ ticket.status }}
+## Details
+- **Reporter:** {{ ticket.reporter }}
+{{#if ticket.assignee}}
+- **Assignee:** {{ ticket.assignee }}
+{{/if}}
+- **Created:** {{ ticket.created }}
+- **Updated:** {{ ticket.updated }}
 
 {{#if ticket.labels}}
-This ticket has the following labels:
+## Labels
 {{#each ticket.labels}}
 - {{ this }}
 {{/each}}
 {{/if}}
 
-Analysis needed for: {{ ticket.description }}
+{{#if ticket.components}}
+## Components
+{{#each ticket.components}}
+- {{ this }}
+{{/each}}
+{{/if}}
+
+[View in Jira]({{ ticket.url }})
 ```
 
-If the custom prompt file is not found, the server will fall back to the default prompt in `prompts/base-prompt.txt`.
+## Available Data Fields
 
-## Configuring with Claude Desktop
+| Field | Description | Type |
+|-------|-------------|------|
+| `ticket.key` | Ticket key | string |
+| `ticket.id` | Internal ID | string |
+| `ticket.summary` | Title | string |
+| `ticket.description` | Description (Markdown) | string |
+| `ticket.status` | Status name | string |
+| `ticket.statusCategory` | Status category | string |
+| `ticket.priority` | Priority level | string |
+| `ticket.issueType` | Issue type | string |
+| `ticket.assignee` | Assignee name | string |
+| `ticket.assigneeEmail` | Assignee email | string |
+| `ticket.reporter` | Reporter name | string |
+| `ticket.reporterEmail` | Reporter email | string |
+| `ticket.created` | Creation date | string |
+| `ticket.updated` | Last update | string |
+| `ticket.labels` | Labels | array |
+| `ticket.components` | Components | array |
+| `ticket.fixVersions` | Fix versions | array |
+| `ticket.affectedVersions` | Affected versions | array |
+| `ticket.url` | Ticket URL | string |
 
-Add this to your Claude Desktop config file:
+## Multiple Configurations
 
-**macOS**: `~/Library/Application Support/Claude/claude_desktop_config.json`
-
-**Windows**: `%APPDATA%\Claude\claude_desktop_config.json`
+You can run multiple server instances with different template files:
 
 ```json
 {
   "mcpServers": {
-    "jira": {
-      "command": "node",
-      "args": [
-        "/absolute/path/to/jira-mcp/dist/index.js",
-        "--base-url",
-        "https://your-domain.atlassian.net",
-        "--username",
-        "your-email@example.com",
-        "--api-key",
-        "your-api-key-here",
-        "--prompt-path",
-        "/absolute/path/to/custom-prompt.txt"
-      ]
+    "jira-default": {
+      "command": "npx",
+      "args": ["@suffle/jira-mcp-server"],
+      "env": {
+        "JIRA_BASE_URL": "https://your-domain.atlassian.net",
+        "JIRA_USERNAME": "your-email@example.com",
+        "JIRA_API_KEY": "your-api-key-here"
+      }
+    },
+    "jira-detailed": {
+      "command": "npx",
+      "args": ["@suffle/jira-mcp-server"],
+      "env": {
+        "JIRA_BASE_URL": "https://your-domain.atlassian.net",
+        "JIRA_USERNAME": "your-email@example.com",
+        "JIRA_API_KEY": "your-api-key-here",
+        "JIRA_PROMPT_PATH": "/Users/you/templates/detailed.txt"
+      }
     }
   }
 }
-```
-
-### Using Environment Variables with Variable Expansion
-
-You can use environment variables in your MCP config with variable expansion:
-
-```json
-{
-  "mcpServers": {
-    "jira": {
-      "command": "node",
-      "args": [
-        "/absolute/path/to/jira-mcp/dist/index.js",
-        "--base-url",
-        "${JIRA_BASE_URL}",
-        "--username",
-        "${JIRA_USERNAME}",
-        "--api-key",
-        "${JIRA_API_KEY}",
-        "--prompt-path",
-        "${HOME}/prompts/jira-prompt.txt"
-      ]
-    }
-  }
-}
-```
-
-Then set your environment variables in your shell profile (~/.zshrc or ~/.bashrc):
-```bash
-export JIRA_BASE_URL="https://your-domain.atlassian.net"
-export JIRA_USERNAME="your-email@example.com"
-export JIRA_API_KEY="your-api-key-here"
-```
-
-## Tool Usage
-
-The server exposes one tool: `get_jira_prompt`
-
-**Parameters:**
-- `ticketKey` (string, required): The Jira ticket key (e.g., "PROJ-123")
-
-**Example:**
-```
-Use the get_jira_prompt tool with ticketKey "PROJ-123"
-```
-
-This will fetch the ticket data and return an enriched prompt with all the ticket information.
-
-## Project Structure
-
-```
-jira-mcp/
-├── src/
-│   ├── index.ts              # Main MCP server
-│   ├── jira-client.ts        # Jira API client
-│   └── prompt-manager.ts     # Prompt loading and enrichment
-├── prompts/
-│   └── base-prompt.txt       # Default prompt template
-├── package.json
-├── tsconfig.json
-├── .env.example
-└── README.md
 ```
 
 ## Development
 
-The project uses:
-- **TypeScript** for type safety
-- **@modelcontextprotocol/sdk** for MCP server implementation
-- **zod** for runtime schema validation
-- Command-line arguments for configuration (supports variable expansion in MCP config)
+### Local Development
+
+```bash
+git clone https://github.com/suffle/jira-mcp-server.git
+cd jira-mcp-server
+pnpm install
+pnpm build
+```
+
+### Running Tests
+
+```bash
+pnpm test
+pnpm test:coverage
+```
+
+### Publishing
+
+The package is automatically published to npm when you push a git tag:
+
+```bash
+git tag v1.0.1
+git push origin v1.0.1
+```
+
+**Required GitHub Secrets:**
+- `NPM_TOKEN` - Your npm authentication token
+
+To get an npm token:
+1. Go to https://www.npmjs.com/settings/YOUR_USERNAME/tokens
+2. Click "Generate New Token" → "Classic Token"
+3. Select "Automation" type
+4. Copy the token and add it to your GitHub repository secrets
 
 ## License
 
 MIT
+
+## Author
+
+suffle
+
+## Repository
+
+https://github.com/suffle/jira-mcp-server
