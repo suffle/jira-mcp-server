@@ -1,0 +1,45 @@
+You are analyzing a Jira ticket. Below is the ticket information:
+
+**Ticket:** {{ ticket.key }}
+**Type:** {{ ticket.issueType }}
+**Summary:** {{ ticket.summary }}
+**Status:** {{ ticket.status }} ({{ ticket.statusCategory }})
+**Priority:** {{ ticket.priority }}
+
+**Description:**
+{{ ticket.description }}
+
+**People:**
+- Assignee: {{ ticket.assignee }}{{#if ticket.assigneeEmail}} ({{ ticket.assigneeEmail }}){{/if}}
+- Reporter: {{ ticket.reporter }} ({{ ticket.reporterEmail }})
+
+**Timeline:**
+- Created: {{ ticket.created }}
+- Updated: {{ ticket.updated }}
+
+{{#if ticket.labels}}**Labels:**
+{{#each ticket.labels}}
+- {{ this }}
+{{/each}}
+{{/if}}
+{{#if ticket.components}}**Components:**
+{{#each ticket.components}}
+- {{ this }}
+{{/each}}
+{{/if}}
+{{#if ticket.fixVersions}}**Fix Versions:**
+{{#each ticket.fixVersions}}
+- {{ this }}
+{{/each}}
+{{/if}}
+{{#if ticket.affectedVersions}}**Affected Versions:**
+{{#each ticket.affectedVersions}}
+- {{ this }}
+{{/each}}
+{{/if}}
+**URL:** {{ ticket.url }}
+
+---
+Analysis Date: {{ today }}
+
+Please provide your analysis of this ticket.

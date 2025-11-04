@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "jira": {
+      "command": "node",
+      "args": [
+        "/absolute/path/to/jira-mcp/dist/index.js",
+        "--base-url",
+        "${JIRA_BASE_URL}",
+        "--username",
+        "${JIRA_USERNAME}",
+        "--api-key",
+        "${JIRA_API_KEY}",
+        "--prompt-path",
+        "${HOME}/prompts/jira-prompt.txt"
+      ]
+    }
+  }
+}
